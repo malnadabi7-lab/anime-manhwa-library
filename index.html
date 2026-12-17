@@ -72,7 +72,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div class="grid" id="readingAr"></div>
 </section><section id="wrapEn"><h2 id="secEn">📖 Currently reading — English</h2>
 <div class="grid" id="readingEn"></div>
-</section><section id="wrapCatch"><h2>🔔 لحاق بالفصول — الأقرب أولاً</h2><div class="grid" id="catchGrid"></div></section><section id="wrapAnime"><h2>🎬 أنمي</h2><div class="grid" id="AnimeGrid"></div></section><section id="wrapNovel"><h2>📚 روايات</h2><div class="grid" id="NovelGrid"></div></section><section id="wrapWebtoon"><h2>🌐 ويبتون</h2><div class="grid" id="WebtoonGrid"></div></section><section id="wrapManga"><h2>📕 مانجا</h2><div class="grid" id="MangaGrid"></div></section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
+</section><section id="wrapCatch"><h2>🔔 لحاق بالفصول — الأقرب أولاً</h2><div class="grid" id="catchGrid"></div></section><section id="wrapAnime"><h2>🎬 أنمي</h2><div class="grid" id="animeGrid"></div></section><section id="wrapNovel"><h2>📚 روايات</h2><div class="grid" id="novelGrid"></div></section><section id="wrapWebtoon"><h2>🌐 ويبتون</h2><div class="grid" id="webtoonGrid"></div></section><section id="wrapManga"><h2>📕 مانجا</h2><div class="grid" id="mangaGrid"></div></section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
 <div class="grid" id="top"></div>
 </section><section id="wrapAll"><h2 id="allTitle">كل العناوين</h2>
 <div class="grid" id="grid"></div>
@@ -156,7 +156,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797503470";
+const BUILD="1797503652";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
