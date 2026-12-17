@@ -94,7 +94,7 @@ function card(t,top){
   const d=document.createElement("div");d.className="card"+(top?" top":"");
   const st=store[t.name]||t.status||"want";
   const ch=chapters[t.name]||t.chapter;
-  d.innerHTML=(t.cover?"<img class='cover' loading='lazy' alt='' src='"+t.cover+"'>":"")+"<div class='name'></div><div class='meta'><span class='badge'>"+(TYPES[t.type]||t.type)+"</span>"+
+  d.innerHTML=(t.cover?"<img class='cover' loading='lazy' alt='' src='"+t.cover+"'>":"")+"<div class='name'></div><div class='meta'><span class='badge'>"+(TYPES[t.type]||t.type)+"</span>"+(t.lang?"<span class='badge'>"+(t.lang==="en"?"English":"مترجمة عربي")+"</span>":"")+(t.rating?"<span class='count'>⭐ "+t.rating+"</span>":"")+(t.genres&&t.genres.length?"<span>"+t.genres.slice(0,3).join(" · ")+"</span>":"")+
     (ch?"<span class='count'>الفصل "+ch+"</span>":"")+(t.latest&&ch&&t.latest>ch?"<span class='count'>🔔 فصل جديد: "+t.latest+"</span>":(t.latest?"<span>آخر فصل: "+t.latest+"</span>":""))+(t.count>1?"<span class='count'>ذُكر في "+t.count+" منشورات</span>":"")+"</div>"+
     "<div class='row'><select>"+Object.entries(STATUS).map(([k,v])=>"<option value='"+k+"'"+(k===st?" selected":"")+">"+v+"</option>").join("")+"</select>"+
     (t.sources&&t.sources[0]?"<a class='src' target='_blank' rel='noopener' href='"+t.sources[0]+"'>المنشور ↗</a>":"")+"</div><div class='row'><button class='cont'></button><button class='edit'>✏️ الفصل</button></div>";
