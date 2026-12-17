@@ -39,10 +39,12 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 </style>
 </head>
 <body>
+<div id="updateBanner" hidden style="background:#7c3aed;color:#fff;text-align:center;padding:12px;cursor:pointer;font-weight:700">✨ نسخة جديدة متوفرة — اضغط للتحديث</div>
 <header>
 <h1>📚 مكتبتي</h1>
 <div class="sub">أنمي ، مانجا ، مانهوا — قائمتي الشخصية من منشوراتي المحفوظة</div>
 <div class="stats" id="stats"></div>
+<div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap"><button id="exportBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">💾 نسخة احتياطية</button><button id="importBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">📥 استعادة</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
 <button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
 </header>
 <div id="tabs" style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
@@ -50,6 +52,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <button data-tab="ar" class="tabbtn">📖 مترجمة عربي</button>
 <button data-tab="en" class="tabbtn">📖 English</button>
 <button data-tab="top" class="tabbtn">⭐ الأكثر تكراراً</button>
+<button data-tab="catch" class="tabbtn">🔔 لحاق بالفصول</button>
 </div>
 <style>.tabbtn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:999px;padding:10px 20px;cursor:pointer;font-size:1rem}.tabbtn.on{background:#2dd4bf;color:#04211c;font-weight:700;border-color:#2dd4bf}</style>
 <div class="controls">
@@ -64,7 +67,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div class="grid" id="readingAr"></div>
 </section><section id="wrapEn"><h2 id="secEn">📖 Currently reading — English</h2>
 <div class="grid" id="readingEn"></div>
-</section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
+</section><section id="wrapCatch"><h2>🔔 لحاق بالفصول — الأقرب أولاً</h2><div class="grid" id="catchGrid"></div></section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
 <div class="grid" id="top"></div>
 </section><section id="wrapAll"><h2 id="allTitle">كل العناوين</h2>
 <div class="grid" id="grid"></div>
@@ -108,6 +111,10 @@ function card(t,top){
   return d;
 }
 TITLES.filter(t=>t.status==="reading").sort((a,b)=>a.name.localeCompare(b.name)).forEach(t=>document.getElementById(t.lang==="en"?"readingEn":"readingAr").appendChild(card(t,false)));
+
+TITLES.filter(t=>t.status==="reading"&&t.latest&&t.chapter&&t.latest>t.chapter)
+  .sort((a,b)=>(a.latest-a.chapter)-(b.latest-b.chapter))
+  .forEach(t=>document.getElementById("catchGrid").appendChild(card(t,true)));
 const top20=TITLES.filter(t=>t.count>=5).slice(0,20);
 const topEl=document.getElementById("top");top20.forEach(t=>topEl.appendChild(card(t,true)));
 function render(){
@@ -138,6 +145,12 @@ document.getElementById("randomBtn").onclick=()=>{
   const pool=TITLES.filter(t=>{const s=store[t.name]||t.status||"want";return s==="want"});
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
+
+const BUILD="1797492467";
+fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
+  if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
+}).catch(()=>{});
+document.getElementById("updateBanner").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
   window.scrollTo({top:document.getElementById("wrapAll").offsetTop-80,behavior:"smooth"});
 };
 (function(){
@@ -148,10 +161,27 @@ document.getElementById("randomBtn").onclick=()=>{
 })();
 document.getElementById("q").addEventListener("input",render);
 render();
-const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll"};
+const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch"};
 function showTab(k){Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 showTab("all");
+
+document.getElementById("exportBtn").onclick=()=>{
+  const data={status:store,links:links,chapters:chapters,exported:new Date().toISOString()};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download="maktabati-backup.json";a.click();
+};
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(txt=>{try{const d=JSON.parse(txt);
+    if(d.status)localStorage.setItem("lib-status",JSON.stringify(d.status));
+    if(d.links)localStorage.setItem("lib-links",JSON.stringify(d.links));
+    if(d.chapters)localStorage.setItem("lib-chapters",JSON.stringify(d.chapters));
+    alert("تمت الاستعادة ✅");location.reload();
+  }catch(err){alert("ملف غير صالح")}});
+};
 document.getElementById("refresh").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
 </script>
 </body>
