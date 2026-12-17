@@ -43,6 +43,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <h1>📚 مكتبتي</h1>
 <div class="sub">أنمي ، مانجا ، مانهوا — قائمتي الشخصية من منشوراتي المحفوظة</div>
 <div class="stats" id="stats"></div>
+<button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
 </header>
 <div class="controls">
 <input type="search" id="q" placeholder="ابحث عن عنوان… Search titles">
@@ -110,6 +111,7 @@ function render(){
 }
 document.getElementById("q").addEventListener("input",render);
 render();
+document.getElementById("refresh").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
 </script>
 </body>
 </html>
