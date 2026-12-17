@@ -43,23 +43,29 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <h1>📚 مكتبتي</h1>
 <div class="sub">أنمي ، مانجا ، مانهوا — قائمتي الشخصية من منشوراتي المحفوظة</div>
 <div class="stats" id="stats"></div>
-<div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap"><button id="jumpAr" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">📖 مترجمة عربي</button><button id="jumpEn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">📖 English</button></div>
 <button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
 </header>
+<div id="tabs" style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
+<button data-tab="all" class="tabbtn">الكل</button>
+<button data-tab="ar" class="tabbtn">📖 مترجمة عربي</button>
+<button data-tab="en" class="tabbtn">📖 English</button>
+<button data-tab="top" class="tabbtn">⭐ الأكثر تكراراً</button>
+</div>
+<style>.tabbtn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:999px;padding:10px 20px;cursor:pointer;font-size:1rem}.tabbtn.on{background:#2dd4bf;color:#04211c;font-weight:700;border-color:#2dd4bf}</style>
 <div class="controls">
 <input type="search" id="q" placeholder="ابحث عن عنوان… Search titles">
 <div class="chips" id="chips"></div>
 </div>
 <main>
-<h2 id="secAr">📖 أتابعها الآن — مترجمة عربي</h2>
+<section id="wrapAr"><h2 id="secAr">📖 أتابعها الآن — مترجمة عربي</h2>
 <div class="grid" id="readingAr"></div>
-<h2 id="secEn">📖 Currently reading — English</h2>
+</section><section id="wrapEn"><h2 id="secEn">📖 Currently reading — English</h2>
 <div class="grid" id="readingEn"></div>
-<h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
+</section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
 <div class="grid" id="top"></div>
-<h2 id="allTitle">كل العناوين</h2>
+</section><section id="wrapAll"><h2 id="allTitle">كل العناوين</h2>
 <div class="grid" id="grid"></div>
-<div class="empty" id="empty" hidden>لا توجد نتائج مطابقة</div>
+<div class="empty" id="empty" hidden>لا توجد نتائج مطابقة</div></section>
 </main>
 <footer>تُحدَّث القائمة مع فرز المنشورات المحفوظة كل صباح</footer>
 <script>
@@ -112,8 +118,10 @@ function render(){
 }
 document.getElementById("q").addEventListener("input",render);
 render();
-document.getElementById("jumpAr").onclick=()=>document.getElementById("secAr").scrollIntoView({behavior:"smooth"});
-document.getElementById("jumpEn").onclick=()=>document.getElementById("secEn").scrollIntoView({behavior:"smooth"});
+const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll"};
+function showTab(k){Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+showTab("all");
 document.getElementById("refresh").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
 </script>
 </body>
