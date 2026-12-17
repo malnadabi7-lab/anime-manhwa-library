@@ -53,12 +53,16 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <button data-tab="en" class="tabbtn">📖 English</button>
 <button data-tab="top" class="tabbtn">⭐ الأكثر تكراراً</button>
 <button data-tab="catch" class="tabbtn">🔔 لحاق بالفصول</button>
+<button data-tab="anime" class="tabbtn">🎬 أنمي</button>
+<button data-tab="novel" class="tabbtn">📚 روايات</button>
+<button data-tab="webtoon" class="tabbtn">🌐 ويبتون</button>
+<button data-tab="manga" class="tabbtn">📕 مانجا</button>
 </div>
 <style>.tabbtn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:999px;padding:10px 20px;cursor:pointer;font-size:1rem}.tabbtn.on{background:#2dd4bf;color:#04211c;font-weight:700;border-color:#2dd4bf}</style>
 <div class="controls">
 <input type="search" id="q" placeholder="ابحث عن عنوان… Search titles">
 <select id="typeSel" style="width:100%;margin-top:10px"></select>
-<div class="chips" id="chips" hidden></div>
+<div class="chips" id="chips" style="display:none"></div>
 <div class="chips" id="genreChips"></div>
 <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><select id="sortSel" style="flex:1"><option value="az">الترتيب: أ–ي</option><option value="rating">الأعلى تقييماً ⭐</option><option value="saved">الأكثر حفظاً</option><option value="new">فصول جديدة أولاً 🔔</option></select><button id="randomBtn" style="background:#7c3aed;color:#fff;border:0;border-radius:8px;padding:8px 18px;cursor:pointer">🎲 اختر لي</button></div>
 <div id="mystats" style="color:var(--muted);margin-top:10px;text-align:center"></div>
@@ -68,7 +72,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div class="grid" id="readingAr"></div>
 </section><section id="wrapEn"><h2 id="secEn">📖 Currently reading — English</h2>
 <div class="grid" id="readingEn"></div>
-</section><section id="wrapCatch"><h2>🔔 لحاق بالفصول — الأقرب أولاً</h2><div class="grid" id="catchGrid"></div></section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
+</section><section id="wrapCatch"><h2>🔔 لحاق بالفصول — الأقرب أولاً</h2><div class="grid" id="catchGrid"></div></section><section id="wrapAnime"><h2>🎬 أنمي</h2><div class="grid" id="AnimeGrid"></div></section><section id="wrapNovel"><h2>📚 روايات</h2><div class="grid" id="NovelGrid"></div></section><section id="wrapWebtoon"><h2>🌐 ويبتون</h2><div class="grid" id="WebtoonGrid"></div></section><section id="wrapManga"><h2>📕 مانجا</h2><div class="grid" id="MangaGrid"></div></section><section id="wrapTop"><h2>⭐ الأكثر تكراراً في محفوظاتي</h2>
 <div class="grid" id="top"></div>
 </section><section id="wrapAll"><h2 id="allTitle">كل العناوين</h2>
 <div class="grid" id="grid"></div>
@@ -116,6 +120,11 @@ TITLES.filter(t=>t.status==="reading").sort((a,b)=>a.name.localeCompare(b.name))
 TITLES.filter(t=>t.status==="reading"&&t.latest&&t.chapter&&t.latest>t.chapter)
   .sort((a,b)=>(a.latest-a.chapter)-(b.latest-b.chapter))
   .forEach(t=>document.getElementById("catchGrid").appendChild(card(t,true)));
+
+[["anime","animeGrid"],["novel","novelGrid"],["webtoon","webtoonGrid"],["manga","mangaGrid"]].forEach(([type,gid])=>{
+  TITLES.filter(t=>t.type===type).sort((a,b)=>a.name.localeCompare(b.name))
+    .forEach(t=>document.getElementById(gid).appendChild(card(t,true)));
+});
 const top20=TITLES.filter(t=>t.count>=5).slice(0,20);
 const topEl=document.getElementById("top");top20.forEach(t=>topEl.appendChild(card(t,true)));
 function render(){
@@ -147,7 +156,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797503363";
+const BUILD="1797503470";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -168,7 +177,7 @@ const typeSel=document.getElementById("typeSel");
 typeSel.onchange=()=>{filter=typeSel.value;render()};
 document.getElementById("q").addEventListener("input",render);
 render();
-const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch"};
+const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
 function showTab(k){Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 showTab("all");
