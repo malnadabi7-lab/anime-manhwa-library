@@ -156,7 +156,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797620552";
+const BUILD="1797620588";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -174,7 +174,11 @@ const typeSel=document.getElementById("typeSel");
 [["all","الكل ("+TITLES.length+")"],...Object.keys(TYPES).map(k=>[k,TYPES[k]+" ("+TITLES.filter(t=>t.type===k).length+")"])].forEach(([k,label])=>{
   const o=document.createElement("option");o.value=k;o.textContent=label;typeSel.appendChild(o);
 });
-typeSel.onchange=()=>{filter=typeSel.value;render()};
+typeSel.onchange=()=>{filter=typeSel.value;render();
+  if(filter==="all"){showTab("all")}
+  else{Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
+    document.querySelectorAll(".tabbtn").forEach(b=>b.classList.remove("on"));
+    document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
 document.getElementById("q").addEventListener("input",render);
 render();
 const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
