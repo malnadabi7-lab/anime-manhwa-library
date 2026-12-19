@@ -49,6 +49,8 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 </header>
 <div id="tabs" style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
 <button data-tab="all" class="tabbtn">الكل</button>
+<button data-tab="reading" class="tabbtn">📖 أتابعها الآن</button>
+<button data-tab="want" class="tabbtn">🔖 لم أقرأها بعد</button>
 <button data-tab="ar" class="tabbtn">📖 مترجمة عربي</button>
 <button data-tab="en" class="tabbtn">📖 English</button>
 <button data-tab="top" class="tabbtn">⭐ الأكثر تكراراً</button>
@@ -70,7 +72,11 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div id="mystats" style="color:var(--muted);margin-top:10px;text-align:center"></div>
 </div>
 <main>
-<section id="wrapAr"><h2 id="secAr">📖 أتابعها الآن — مترجمة عربي</h2>
+<section id="wrapReading"><h2 id="secReading">📖 أتابعها الآن</h2>
+<div class="grid" id="readingAll"></div>
+</section><section id="wrapWant"><h2 id="secWant">🔖 لم أقرأها بعد</h2>
+<div class="grid" id="wantGrid"></div>
+</section><section id="wrapAr"><h2 id="secAr">📖 أتابعها الآن — مترجمة عربي</h2>
 <div class="grid" id="readingAr"></div>
 </section><section id="wrapEn"><h2 id="secEn">📖 Currently reading — English</h2>
 <div class="grid" id="readingEn"></div>
@@ -157,9 +163,17 @@ document.getElementById("sortSel").onchange=render;
 document.getElementById("randomBtn").onclick=()=>{
   const pool=TITLES.filter(t=>{const s=store[t.name]||t.status||"want";return s==="want"});
   const pick=pool[Math.floor(Math.random()*pool.length)];
-  showTab("all");document.getElementById("q").value=pick.name;render();
+  (function(){
+  const rd=TITLES.filter(t=>(store[t.name]||t.status||"want")==="reading").sort((a,b)=>a.name.localeCompare(b.name));
+  const wn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="want").sort((a,b)=>a.name.localeCompare(b.name));
+  rd.forEach(t=>document.getElementById("readingAll").appendChild(card(t,false)));
+  wn.forEach(t=>document.getElementById("wantGrid").appendChild(card(t,false)));
+  document.getElementById("secReading").textContent="📖 أتابعها الآن ("+rd.length+")";
+  document.getElementById("secWant").textContent="🔖 لم أقرأها بعد ("+wn.length+")";
+})();
+showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797672861";
+const BUILD="1797672998";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -201,7 +215,7 @@ typeSel.onchange=()=>{filter=typeSel.value;render();
     document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
 document.getElementById("q").addEventListener("input",render);
 render();
-const wraps={ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
+const wraps={reading:"wrapReading",want:"wrapWant",ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
 function showTab(k){Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 showTab("all");
