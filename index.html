@@ -163,17 +163,9 @@ document.getElementById("sortSel").onchange=render;
 document.getElementById("randomBtn").onclick=()=>{
   const pool=TITLES.filter(t=>{const s=store[t.name]||t.status||"want";return s==="want"});
   const pick=pool[Math.floor(Math.random()*pool.length)];
-  (function(){
-  const rd=TITLES.filter(t=>(store[t.name]||t.status||"want")==="reading").sort((a,b)=>a.name.localeCompare(b.name));
-  const wn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="want").sort((a,b)=>a.name.localeCompare(b.name));
-  rd.forEach(t=>document.getElementById("readingAll").appendChild(card(t,false)));
-  wn.forEach(t=>document.getElementById("wantGrid").appendChild(card(t,false)));
-  document.getElementById("secReading").textContent="📖 أتابعها الآن ("+rd.length+")";
-  document.getElementById("secWant").textContent="🔖 لم أقرأها بعد ("+wn.length+")";
-})();
-showTab("all");document.getElementById("q").value=pick.name;render();
+  showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797672998";
+const BUILD="1797673243";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -218,6 +210,14 @@ render();
 const wraps={reading:"wrapReading",want:"wrapWant",ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
 function showTab(k){Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+(function(){
+  const rd=TITLES.filter(t=>(store[t.name]||t.status||"want")==="reading").sort((a,b)=>a.name.localeCompare(b.name));
+  const wn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="want").sort((a,b)=>a.name.localeCompare(b.name));
+  rd.forEach(t=>document.getElementById("readingAll").appendChild(card(t,false)));
+  wn.forEach(t=>document.getElementById("wantGrid").appendChild(card(t,false)));
+  document.getElementById("secReading").textContent="📖 أتابعها الآن ("+rd.length+")";
+  document.getElementById("secWant").textContent="🔖 لم أقرأها بعد ("+wn.length+")";
+})();
 showTab("all");
 
 document.getElementById("exportBtn").onclick=()=>{
