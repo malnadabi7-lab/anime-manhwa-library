@@ -165,7 +165,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797740560";
+const BUILD="1797740981";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -193,10 +193,10 @@ genreSel.onchange=()=>{genre=genreSel.value;render();
     document.querySelectorAll(".tabbtn").forEach(b=>b.classList.remove("on"));
     document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
 const statusSel=document.getElementById("statusSel");
-[["all","كل الحالات ("+TITLES.length+")"],["reading","📖 أتابعها الآن"],["want","🔖 أريد قراءتها"],["done","✅ أنهيتها"]].forEach(([k,label])=>{
+[["reading","📖 أتابعها الآن"],["want","🔖 لم أقرأها بعد"],["done","✅ أنهيتها"]].forEach(([k,label])=>{
   const o=document.createElement("option");o.value=k;o.textContent=label;statusSel.appendChild(o);});
 statusSel.onchange=()=>{statusF=statusSel.value;render();
-  if(statusF==="all"&&filter==="all"&&genre==="all"){showTab("all")}
+  if(false){showTab("all")}
   else{Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
     document.querySelectorAll(".tabbtn").forEach(b=>b.classList.remove("on"));
     document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
