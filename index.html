@@ -45,7 +45,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div class="sub">أنمي ، مانجا ، مانهوا — قائمتي الشخصية من منشوراتي المحفوظة</div>
 <div class="stats" id="stats"></div>
 <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap"><button id="exportBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">💾 نسخة احتياطية</button><button id="importBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">📥 استعادة</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
-<button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
+<button id="adshield" style="background:#334155;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px;margin-inline-end:8px">🛡️ حجب الإعلانات: مفعّل</button><button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
 </header>
 <div id="tabs" style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
 <button data-tab="all" class="tabbtn">الكل</button>
@@ -116,7 +116,7 @@ function card(t,top){
     (t.sources&&t.sources[0]?"<a class='src' target='_blank' rel='noopener' href='"+t.sources[0]+"'>المنشور ↗</a>":"")+"</div><div class='row'><button class='cont'></button><button class='edit'>✏️ الفصل</button></div>";
   const cb=d.querySelector(".cont");
   const paint=()=>{cb.textContent=links[t.name]?"▶ متابعة القراءة":"＋ رابط المتابعة"};paint();
-  cb.onclick=()=>{if(links[t.name]){window.open(links[t.name],"_blank")}else{const u=prompt("الصق رابط الفصل الذي توقفت عنده:");if(u){links[t.name]=u;localStorage.setItem("lib-links",JSON.stringify(links));paint()}}};
+  cb.onclick=()=>{if(links[t.name]){let u=links[t.name];if(localStorage.getItem("lib-adshield")!=="0"){u=u.replace(/^https:\/\//,"x-safari-https://").replace(/^http:\/\//,"x-safari-http://")}window.location.href=u}else{const u=prompt("الصق رابط الفصل الذي توقفت عنده:");if(u){links[t.name]=u;localStorage.setItem("lib-links",JSON.stringify(links));paint()}}};
   cb.oncontextmenu=e=>{e.preventDefault();const u=prompt("رابط المتابعة (اتركه فارغاً للحذف):",links[t.name]||"");if(u!==null){if(u)links[t.name]=u;else delete links[t.name];localStorage.setItem("lib-links",JSON.stringify(links));paint()}};
   d.querySelector(".edit").onclick=()=>{const v=prompt("آخر فصل قرأته:",ch||"");if(v!==null&&v!==""){chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()}};
   d.querySelector(".name").textContent=t.name;
@@ -165,7 +165,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797741160";
+const BUILD="1797743526";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -237,6 +237,7 @@ document.getElementById("importFile").onchange=e=>{
   }catch(err){alert("ملف غير صالح")}});
 };
 document.getElementById("refresh").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
+const asb=document.getElementById("adshield");const paintAS=()=>{asb.textContent=localStorage.getItem("lib-adshield")==="0"?"🛡️ حجب الإعلانات: متوقف":"🛡️ حجب الإعلانات: مفعّل"};paintAS();asb.onclick=()=>{localStorage.setItem("lib-adshield",localStorage.getItem("lib-adshield")==="0"?"1":"0");paintAS();if(localStorage.getItem("lib-adshield")!=="0")alert("مفعّل: روابط متابعة القراءة ستفتح في Safari حيث يعمل AdGuard وحجب الإعلانات. تأكد أن AdGuard مفعّل في إعدادات Safari ← الإضافات.")};
 </script>
 </body>
 </html>
