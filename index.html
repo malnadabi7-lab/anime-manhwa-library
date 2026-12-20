@@ -165,7 +165,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797673243";
+const BUILD="1797740560";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -185,7 +185,7 @@ const typeSel=document.getElementById("typeSel");
 });
 const genreSel=document.getElementById("genreSel");
 (function(){const counts={};TITLES.forEach(t=>(t.genres||[]).forEach(g=>counts[g]=(counts[g]||0)+1));
-[["all","كل الأنواع ("+TITLES.length+")"],...Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([g,c])=>[g,g+" ("+c+")"])].forEach(([k,label])=>{
+[["all","كل الأنواع ("+TITLES.length+")"],...Object.entries(counts).filter(([g,c])=>c>=10&&!["Japan","Earth","Asia","Past","Present","Plot Continuity","Fantasy World","Contemporary Fantasy"].includes(g)).sort((a,b)=>b[1]-a[1]).map(([g,c])=>[g,g+" ("+c+")"])].forEach(([k,label])=>{
   const o=document.createElement("option");o.value=k;o.textContent=label;genreSel.appendChild(o);});})();
 genreSel.onchange=()=>{genre=genreSel.value;render();
   if(genre==="all"&&filter==="all"&&statusF==="all"){showTab("all")}
