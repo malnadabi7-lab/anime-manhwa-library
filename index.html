@@ -45,7 +45,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div class="sub">أنمي ، مانجا ، مانهوا — قائمتي الشخصية من منشوراتي المحفوظة</div>
 <div class="stats" id="stats"></div>
 <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap"><button id="exportBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">💾 نسخة احتياطية</button><button id="importBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">📥 استعادة</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
-<button id="adshield" style="background:#334155;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px;margin-inline-end:8px">🛡️ حجب الإعلانات: مفعّل</button><button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
+<button id="adshield" style="background:#334155;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px;margin-inline-end:8px">🛡️ حجب الإعلانات: مفعّل</button><button id="pasteprog" style="background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px;margin-inline-end:8px">📋 تحديث تقدمي</button><button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
 </header>
 <div id="tabs" style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
 <button data-tab="all" class="tabbtn">الكل</button>
@@ -166,7 +166,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797745023";
+const BUILD="1797746445";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -252,6 +252,18 @@ history.replaceState(null,"",location.pathname);
 setTimeout(()=>alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]),300)}
 else setTimeout(()=>alert("لم أتعرف على هذا الرابط. افتح مكتبتي وحدّث الفصل يدوياً."),300);
 })();
+document.getElementById("pasteprog").onclick=async()=>{let from="";try{from=await navigator.clipboard.readText()}catch(e){}
+if(!from||!/^https?:\/\//.test(from.trim())){from=prompt("الصق رابط الفصل:")||""}
+from=from.trim();if(!from)return;
+const links=JSON.parse(localStorage.getItem("lib-links")||"{}");
+const chapters=JSON.parse(localStorage.getItem("lib-chapters")||"{}");
+const slug=s=>{try{return new URL(s).pathname.toLowerCase().replace(/chapter[-_]?\d+.*$/,"").replace(/\d+\/?$/,"")}catch(e){return ""}};
+const fs=slug(from);let title=Object.keys(links).find(t=>slug(links[t])===fs&&fs.length>3);
+if(!title){const seg=fs.split("/").filter(Boolean).pop()||"";title=TITLES.map(t=>t.name).find(n=>seg&&n.toLowerCase().replace(/[^a-z0-9]+/g,"-").includes(seg.replace(/^-+|-+$/g,"")))}
+const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)\/?(?:\?.*)?$/);
+if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
+alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]);location.reload()}
+else alert("لم أتعرف على هذا الرابط. حدّث الفصل يدوياً بزر ✏️.")};
 </script>
 </body>
 </html>
