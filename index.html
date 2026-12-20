@@ -166,7 +166,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797744847";
+const BUILD="1797745023";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -239,6 +239,19 @@ document.getElementById("importFile").onchange=e=>{
 };
 document.getElementById("refresh").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
 const asb=document.getElementById("adshield");const paintAS=()=>{asb.textContent=localStorage.getItem("lib-adshield")==="0"?"🛡️ حجب الإعلانات: متوقف":"🛡️ حجب الإعلانات: مفعّل"};paintAS();asb.onclick=()=>{localStorage.setItem("lib-adshield",localStorage.getItem("lib-adshield")==="0"?"1":"0");paintAS();if(localStorage.getItem("lib-adshield")!=="0")alert("مفعّل: روابط متابعة القراءة ستفتح في Safari حيث يعمل AdGuard وحجب الإعلانات. تأكد أن AdGuard مفعّل في إعدادات Safari ← الإضافات.")};
+// Auto-update progress from Safari bookmarklet: ?from=<chapter-url>
+(()=>{const from=new URLSearchParams(location.search).get("from");if(!from)return;
+const links=JSON.parse(localStorage.getItem("lib-links")||"{}");
+const chapters=JSON.parse(localStorage.getItem("lib-chapters")||"{}");
+const slug=s=>{try{return new URL(s).pathname.toLowerCase().replace(/chapter[-_]?\d+.*$/,"").replace(/\d+\/?$/,"")}catch(e){return ""}};
+const fs=slug(from);let title=Object.keys(links).find(t=>slug(links[t])===fs&&fs.length>3);
+if(!title){const seg=fs.split("/").filter(Boolean).pop()||"";title=TITLES.map(t=>t.name).find(n=>seg&&n.toLowerCase().replace(/[^a-z0-9]+/g,"-").includes(seg.replace(/^-+|-+$/g,"")))}
+const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)\/?(?:\?.*)?$/);
+if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
+history.replaceState(null,"",location.pathname);
+setTimeout(()=>alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]),300)}
+else setTimeout(()=>alert("لم أتعرف على هذا الرابط. افتح مكتبتي وحدّث الفصل يدوياً."),300);
+})();
 </script>
 </body>
 </html>
