@@ -113,11 +113,12 @@ function card(t,top){
   d.innerHTML=(t.cover?"<img class='cover' loading='lazy' alt='' src='"+t.cover+"'>":"")+"<div class='name'></div><div class='meta'><span class='badge'>"+(TYPES[t.type]||t.type)+"</span>"+(t.lang?"<span class='badge'>"+(t.lang==="en"?"English":"مترجمة عربي")+"</span>":"")+(t.rating?"<span class='count'>⭐ "+t.rating+"</span>":"")+(t.genres&&t.genres.length?"<span>"+t.genres.slice(0,3).join(" · ")+"</span>":"")+
     (ch?"<span class='count'>الفصل "+ch+"</span>":"")+(t.latest&&ch&&t.latest>ch?"<span class='count'>🔔 فصل جديد: "+t.latest+"</span>":(t.latest?"<span>آخر فصل: "+t.latest+"</span>":""))+(t.count>1?"<span class='count'>ذُكر في "+t.count+" منشورات</span>":"")+"</div>"+
     "<div class='row'><select>"+Object.entries(STATUS).map(([k,v])=>"<option value='"+k+"'"+(k===st?" selected":"")+">"+v+"</option>").join("")+"</select>"+
-    (t.sources&&t.sources[0]?"<a class='src' target='_blank' rel='noopener' href='"+t.sources[0]+"'>المنشور ↗</a>":"")+"</div><div class='row'><button class='cont'></button><button class='edit'>✏️ الفصل</button></div>";
+    (t.sources&&t.sources[0]?"<a class='src' target='_blank' rel='noopener' href='"+t.sources[0]+"'>المنشور ↗</a>":"")+"</div><div class='row'><button class='cont'></button><button class='plus'>+1 فصل</button><button class='edit'>✏️ الفصل</button></div>";
   const cb=d.querySelector(".cont");
   const paint=()=>{cb.textContent=links[t.name]?"▶ متابعة القراءة":"＋ رابط المتابعة"};paint();
   cb.onclick=()=>{if(links[t.name]){let u=links[t.name];if(localStorage.getItem("lib-adshield")!=="0"&&window.navigator.standalone){u=u.replace(/^https:\/\//,"x-safari-https://").replace(/^http:\/\//,"x-safari-http://")}window.location.href=u}else{const u=prompt("الصق رابط الفصل الذي توقفت عنده:");if(u){links[t.name]=u;localStorage.setItem("lib-links",JSON.stringify(links));paint()}}};
   cb.oncontextmenu=e=>{e.preventDefault();const u=prompt("رابط المتابعة (اتركه فارغاً للحذف):",links[t.name]||"");if(u!==null){if(u)links[t.name]=u;else delete links[t.name];localStorage.setItem("lib-links",JSON.stringify(links));paint()}};
+  d.querySelector(".plus").onclick=()=>{const cur=parseFloat(chapters[t.name]||t.chapter||0);chapters[t.name]=String(cur+1);localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()};
   d.querySelector(".edit").onclick=()=>{const v=prompt("آخر فصل قرأته:",ch||"");if(v!==null&&v!==""){chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()}};
   d.querySelector(".name").textContent=t.name;
   d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store))};
@@ -165,7 +166,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797744576";
+const BUILD="1797744847";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
