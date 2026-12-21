@@ -43,7 +43,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <header>
 <h1>📚 مكتبتي</h1>
 <div class="sub">أنمي ، مانجا ، مانهوا — قائمتي الشخصية من منشوراتي المحفوظة</div>
-<div class="stats" id="stats"></div><div id="recentWrap" style="display:none;margin:8px 0"><h2 style="font-size:1.05rem">🕘 آخر ما قرأته</h2><div id="recentGrid" class="grid"></div></div>
+<div class="stats" id="stats"></div>
 <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap"><button id="exportBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">💾 نسخة احتياطية</button><button id="importBtn" style="background:#1f2937;color:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer">📥 استعادة</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
 <button id="adshield" style="background:#334155;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px;margin-inline-end:8px">🛡️ حجب الإعلانات: مفعّل</button><button id="pasteprog" style="background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px;margin-inline-end:8px">📋 تحديث تقدمي</button><button id="refresh" style="background:#0f766e;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:1rem;cursor:pointer;margin-bottom:8px">🔄 تحديث</button>
 </header>
@@ -72,7 +72,7 @@ footer{color:var(--muted);text-align:center;padding:24px;font-size:.85rem}
 <div id="mystats" style="color:var(--muted);margin-top:10px;text-align:center"></div>
 </div>
 <main>
-<section id="wrapReading"><h2 id="secReading">📖 أتابعها الآن</h2>
+<div id="recentWrap" style="display:none;margin:8px 0"><h2 style="font-size:1.05rem">🕘 آخر ما قرأته</h2><div id="recentGrid" class="grid"></div></div><section id="wrapReading"><h2 id="secReading">📖 أتابعها الآن</h2>
 <div class="grid" id="readingAll"></div>
 </section><section id="wrapWant"><h2 id="secWant">🔖 لم أقرأها بعد</h2>
 <div class="grid" id="wantGrid"></div>
@@ -169,7 +169,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797848965";
+const BUILD="1797849638";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
