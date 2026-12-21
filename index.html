@@ -119,7 +119,7 @@ function card(t,top){
   cb.onclick=()=>{if(links[t.name]){touchRecent(t.name);let u=links[t.name];if(localStorage.getItem("lib-adshield")!=="0"&&window.navigator.standalone){u=u.replace(/^https:\/\//,"x-safari-https://").replace(/^http:\/\//,"x-safari-http://")}window.location.href=u}else{const u=prompt("الصق رابط الفصل الذي توقفت عنده:");if(u){links[t.name]=u;localStorage.setItem("lib-links",JSON.stringify(links));paint()}}};
   cb.oncontextmenu=e=>{e.preventDefault();const u=prompt("رابط المتابعة (اتركه فارغاً للحذف):",links[t.name]||"");if(u!==null){if(u)links[t.name]=u;else delete links[t.name];localStorage.setItem("lib-links",JSON.stringify(links));paint()}};
   d.querySelector(".plus").onclick=()=>{touchRecent(t.name);const cur=parseFloat(chapters[t.name]||t.chapter||0);chapters[t.name]=String(cur+1);localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()};
-  d.querySelector(".edit").onclick=()=>{const v=prompt("آخر فصل قرأته:",ch||"");if(v!==null&&v!==""){chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()}};
+  d.querySelector(".edit").onclick=()=>{touchRecent(t.name);const v=prompt("آخر فصل قرأته:",ch||"");if(v!==null&&v!==""){chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()}};
   d.querySelector(".name").textContent=t.name;
   d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store))};
   return d;
@@ -166,7 +166,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797834015";
+const BUILD="1797835569";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -222,7 +222,7 @@ document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.
 showTab("all");
 
 document.getElementById("exportBtn").onclick=()=>{
-  const data={status:store,links:links,chapters:chapters,exported:new Date().toISOString()};
+  const data={status:store,links:links,chapters:chapters,recent:JSON.parse(localStorage.getItem("lib-recent")||"[]"),exported:new Date().toISOString()};
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
   a.download="maktabati-backup.json";a.click();localStorage.setItem("lib-last-backup",Date.now());
@@ -233,7 +233,7 @@ document.getElementById("importFile").onchange=e=>{
   f.text().then(txt=>{try{const d=JSON.parse(txt);
     if(d.status)localStorage.setItem("lib-status",JSON.stringify(d.status));
     if(d.links)localStorage.setItem("lib-links",JSON.stringify(d.links));
-    if(d.chapters)localStorage.setItem("lib-chapters",JSON.stringify(d.chapters));
+    if(d.chapters)localStorage.setItem("lib-chapters",JSON.stringify(d.chapters));if(d.recent)localStorage.setItem("lib-recent",JSON.stringify(d.recent));
     alert("تمت الاستعادة ✅");location.reload();
   }catch(err){alert("ملف غير صالح")}});
 };
@@ -249,7 +249,7 @@ if(!title){const seg=fs.split("/").filter(Boolean).pop()||"";title=TITLES.map(t=
 const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)\/?(?:\?.*)?$/);
 if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
 history.replaceState(null,"",location.pathname);
-setTimeout(()=>alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]),300)}
+touchRecent(title);setTimeout(()=>alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]),300)}
 else setTimeout(()=>alert("لم أتعرف على هذا الرابط. افتح مكتبتي وحدّث الفصل يدوياً."),300);
 })();
 document.getElementById("pasteprog").onclick=async()=>{let from="";try{from=await navigator.clipboard.readText()}catch(e){}
@@ -262,13 +262,13 @@ const fs=slug(from);let title=Object.keys(links).find(t=>slug(links[t])===fs&&fs
 if(!title){const seg=fs.split("/").filter(Boolean).pop()||"";title=TITLES.map(t=>t.name).find(n=>seg&&n.toLowerCase().replace(/[^a-z0-9]+/g,"-").includes(seg.replace(/^-+|-+$/g,"")))}
 const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)\/?(?:\?.*)?$/);
 if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
-alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]);location.reload()}
+touchRecent(title);alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]);location.reload()}
 else alert("لم أتعرف على هذا الرابط. حدّث الفصل يدوياً بزر ✏️.")};
 window.touchRecent=n=>{let r=JSON.parse(localStorage.getItem("lib-recent")||"[]");r=[n,...r.filter(x=>x!==n)].slice(0,5);localStorage.setItem("lib-recent",JSON.stringify(r));localStorage.setItem("lib-progress-changed",Date.now())};
 (()=>{const r=JSON.parse(localStorage.getItem("lib-recent")||"[]");const titles=r.map(n=>TITLES.find(t=>t.name===n)).filter(Boolean);
 if(titles.length){document.getElementById("recentWrap").style.display="block";titles.forEach(t=>document.getElementById("recentGrid").appendChild(card(t,false)))}
 const changed=+localStorage.getItem("lib-progress-changed")||0,last=+localStorage.getItem("lib-last-backup")||0,dismissed=+localStorage.getItem("lib-backup-dismissed")||0;
-if(changed>last&&Date.now()-last>7*864e5&&Date.now()-dismissed>864e5){const b=document.createElement("div");
+if(changed>last&&(last?Date.now()-last>7*864e5:Date.now()-changed>7*864e5)&&Date.now()-dismissed>864e5){const b=document.createElement("div");
 b.style.cssText="background:#92400e;color:#fff;text-align:center;padding:12px;cursor:pointer;font-weight:700";
 b.textContent="💾 مرّ أسبوع على آخر نسخة احتياطية — اضغط للنسخ الآن (أو اضغط مطولاً للإخفاء)";
 b.onclick=()=>{document.getElementById("exportBtn").click();b.remove()};
