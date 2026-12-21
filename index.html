@@ -126,7 +126,7 @@ function card(t,top){
   d.querySelector(".plus").onclick=()=>{touchRecent(t.name);const cur=parseFloat(chapters[t.name]||t.chapter||0);chapters[t.name]=String(cur+1);localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()};
   d.querySelector(".edit").onclick=()=>{touchRecent(t.name);const v=prompt("آخر فصل قرأته:",ch||"");if(v!==null&&v!==""){chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()}};
   d.querySelector(".name").textContent=t.name;
-  d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store))};
+  d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store));if(e.target.value==="done"){let r=JSON.parse(localStorage.getItem("lib-recent")||"[]");localStorage.setItem("lib-recent",JSON.stringify(r.filter(x=>x!==t.name)))}location.reload()};
   return d;
 }
 TITLES.filter(t=>effSt(t)==="reading"&&!JSON.parse(localStorage.getItem("lib-recent")||"[]").includes(t.name)).sort((a,b)=>a.name.localeCompare(b.name)).forEach(t=>document.getElementById(t.lang==="en"?"readingEn":"readingAr").appendChild(card(t,false)));
@@ -172,7 +172,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797850138";
+const BUILD="1797851139";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -219,7 +219,7 @@ function showTab(k){Object.entries(wraps).forEach(([key,id])=>{document.getEleme
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 (function(){
   const recentSet=new Set(JSON.parse(localStorage.getItem("lib-recent")||"[]"));const rd=TITLES.filter(t=>(store[t.name]||t.status||"want")==="reading"&&!recentSet.has(t.name)).sort((a,b)=>a.name.localeCompare(b.name));
-  const wn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="want").sort((a,b)=>a.name.localeCompare(b.name));
+  const wn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="want"&&!recentSet.has(t.name)).sort((a,b)=>a.name.localeCompare(b.name));
   rd.forEach(t=>document.getElementById("readingAll").appendChild(card(t,false)));
   wn.forEach(t=>document.getElementById("wantGrid").appendChild(card(t,false)));
   document.getElementById("secReading").textContent="📖 أتابعها الآن ("+rd.length+")";
@@ -273,8 +273,8 @@ const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)
 if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
 touchRecent(title);alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]);location.reload()}
 else alert("لم أتعرف على هذا الرابط. حدّث الفصل يدوياً بزر ✏️.")};
-window.touchRecent=n=>{let r=JSON.parse(localStorage.getItem("lib-recent")||"[]");r=[n,...r.filter(x=>x!==n)].slice(0,5);localStorage.setItem("lib-recent",JSON.stringify(r));localStorage.setItem("lib-progress-changed",Date.now())};
-(()=>{const r=JSON.parse(localStorage.getItem("lib-recent")||"[]");const titles=r.map(n=>TITLES.find(t=>t.name===n)).filter(Boolean);
+window.touchRecent=n=>{let r=JSON.parse(localStorage.getItem("lib-recent")||"[]");r=[n,...r.filter(x=>x!==n)].slice(0,10);localStorage.setItem("lib-recent",JSON.stringify(r));localStorage.setItem("lib-progress-changed",Date.now())};
+(()=>{const r=JSON.parse(localStorage.getItem("lib-recent")||"[]");const titles=r.map(n=>TITLES.find(t=>t.name===n)).filter(t=>t&&(store[t.name]||t.status||"want")!=="done");
 if(titles.length){document.getElementById("recentWrap").style.display="block";titles.forEach(t=>document.getElementById("recentGrid").appendChild(card(t,false)))}
 const changed=+localStorage.getItem("lib-progress-changed")||0,last=+localStorage.getItem("lib-last-backup")||0,dismissed=+localStorage.getItem("lib-backup-dismissed")||0;
 if(changed>last&&(last?Date.now()-last>7*864e5:Date.now()-changed>7*864e5)&&Date.now()-dismissed>864e5){const b=document.createElement("div");
