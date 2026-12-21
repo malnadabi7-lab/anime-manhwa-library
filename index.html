@@ -95,6 +95,8 @@ let filter="all";
 const store=JSON.parse(localStorage.getItem("lib-status")||"{}");
 const links=JSON.parse(localStorage.getItem("lib-links")||"{}");
 const chapters=JSON.parse(localStorage.getItem("lib-chapters")||"{}");
+const effCh=t=>parseFloat(chapters[t.name]||t.chapter||0)||0;
+const effSt=t=>store[t.name]||t.status||"want";
 const chips=document.getElementById("chips");
 [["all","الكل"],...Object.entries(TYPES)].forEach(([k,v])=>{
   const n=k==="all"?TITLES.length:TITLES.filter(t=>t.type===k).length;
@@ -124,10 +126,10 @@ function card(t,top){
   d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store))};
   return d;
 }
-TITLES.filter(t=>t.status==="reading").sort((a,b)=>a.name.localeCompare(b.name)).forEach(t=>document.getElementById(t.lang==="en"?"readingEn":"readingAr").appendChild(card(t,false)));
+TITLES.filter(t=>effSt(t)==="reading").sort((a,b)=>a.name.localeCompare(b.name)).forEach(t=>document.getElementById(t.lang==="en"?"readingEn":"readingAr").appendChild(card(t,false)));
 
-TITLES.filter(t=>t.status==="reading"&&t.latest&&t.chapter&&t.latest>t.chapter)
-  .sort((a,b)=>(a.latest-a.chapter)-(b.latest-b.chapter))
+TITLES.filter(t=>effSt(t)==="reading"&&t.latest&&effCh(t)&&t.latest>effCh(t))
+  .sort((a,b)=>(a.latest-effCh(a))-(b.latest-effCh(b)))
   .forEach(t=>document.getElementById("catchGrid").appendChild(card(t,true)));
 
 [["anime","animeGrid"],["novel","novelGrid"],["webtoon","webtoonGrid"],["manga","mangaGrid"]].forEach(([type,gid])=>{
@@ -142,12 +144,13 @@ function render(){
   const list=TITLES.filter(t=>(filter==="all"||t.type===filter)&&(genre==="all"||(t.genres||[]).includes(genre))&&(statusF==="all"||(store[t.name]||t.status||"want")===statusF)&&(!q||t.name.toLowerCase().includes(q)));
   if(sortMode==="rating")list.sort((a,b)=>(b.rating||0)-(a.rating||0));
   else if(sortMode==="saved")list.sort((a,b)=>b.count-a.count);
-  else if(sortMode==="new")list.sort((a,b)=>(((b.latest||0)-(b.chapter||0))-((a.latest||0)-(a.chapter||0))));
+  else if(sortMode==="new")list.sort((a,b)=>(((b.latest||0)-effCh(b))-((a.latest||0)-effCh(a))));
   else list.sort((a,b)=>a.name.localeCompare(b.name));
   const g=document.getElementById("grid");g.innerHTML="";
   list.forEach(t=>g.appendChild(card(t,false)));
   document.getElementById("empty").hidden=list.length>0;
   document.getElementById("allTitle").textContent="كل العناوين ("+list.length+")";
+  if(q){document.querySelectorAll("section[id^=wrap]").forEach(s=>{if(s.id!=="wrapAll")s.style.display="none"});document.getElementById("wrapAll").style.display=""}
 }
 
 let genre="all";
@@ -166,7 +169,7 @@ document.getElementById("randomBtn").onclick=()=>{
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
 
-const BUILD="1797835569";
+const BUILD="1797848965";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
@@ -174,9 +177,9 @@ document.getElementById("updateBanner").onclick=()=>{location.href=location.path
   window.scrollTo({top:document.getElementById("wrapAll").offsetTop-80,behavior:"smooth"});
 };
 (function(){
-  const reading=TITLES.filter(t=>t.status==="reading");
+  const reading=TITLES.filter(t=>effSt(t)==="reading");
   const done=TITLES.filter(t=>(store[t.name]||t.status)==="done").length;
-  const behind=reading.reduce((s,t)=>s+((t.latest&&t.chapter&&t.latest>t.chapter)?t.latest-t.chapter:0),0);
+  const behind=reading.reduce((s,t)=>s+((t.latest&&effCh(t)&&t.latest>effCh(t))?t.latest-effCh(t):0),0);
   document.getElementById("mystats").textContent="📖 أتابع "+reading.length+" · ✅ أنهيت "+done+" · 🔔 فصول متأخرة: "+behind;
 })();
 
