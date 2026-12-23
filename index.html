@@ -178,14 +178,13 @@ document.getElementById("randomBtn").onclick=()=>{
   const pool=TITLES.filter(t=>{const s=store[t.name]||t.status||"want";return s==="want"});
   const pick=pool[Math.floor(Math.random()*pool.length)];
   showTab("all");document.getElementById("q").value=pick.name;render();
-
-const BUILD="1798023270";
+  window.scrollTo({top:document.getElementById("wrapAll").offsetTop-80,behavior:"smooth"});
+};
+const BUILD="1798045149";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
 document.getElementById("updateBanner").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
-  window.scrollTo({top:document.getElementById("wrapAll").offsetTop-80,behavior:"smooth"});
-};
 (function(){
   const reading=TITLES.filter(t=>effSt(t)==="reading");
   const done=TITLES.filter(t=>(store[t.name]||t.status)==="done").length;
