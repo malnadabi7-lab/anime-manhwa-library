@@ -107,6 +107,29 @@ const links=JSON.parse(localStorage.getItem("lib-links")||"{}");
 const chapters=JSON.parse(localStorage.getItem("lib-chapters")||"{}");
 const effCh=t=>parseFloat(chapters[t.name]||t.chapter||0)||0;
 const effSt=t=>store[t.name]||t.status||"want";
+const wraps={reading:"wrapReading",want:"wrapWant",done:"wrapDone",ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
+let currentTab="all";
+const dirtySecs=new Set(["recent","reading","want","done","ar","en","catch","anime","novel","webtoon","manga","top","all"]);
+const builtSecs=new Set();
+const recentList=()=>JSON.parse(localStorage.getItem("lib-recent")||"[]");
+window.touchRecent=n=>{if(store[n]!=="done"){store[n]="reading";localStorage.setItem("lib-status",JSON.stringify(store))}let r=recentList();r=[n,...r.filter(x=>x!==n)].slice(0,10);localStorage.setItem("lib-recent",JSON.stringify(r));localStorage.setItem("lib-progress-changed",Date.now())};
+function updateStats(){
+  const reading=TITLES.filter(t=>effSt(t)==="reading");
+  const done=TITLES.filter(t=>effSt(t)==="done").length;
+  const behind=reading.reduce((sum,t)=>sum+((t.latest&&effCh(t)&&t.latest>effCh(t))?t.latest-effCh(t):0),0);
+  document.getElementById("mystats").textContent="📖 أتابع "+reading.length+" · ✅ أنهيت "+done+" · 🔔 فصول متأخرة: "+behind;
+  const recSet=new Set(recentList());
+  document.getElementById("secReading").textContent="📖 أتابعها الآن ("+reading.filter(t=>!recSet.has(t.name)).length+")";
+  document.getElementById("secWant").textContent="🔖 لم أقرأها بعد ("+TITLES.filter(t=>effSt(t)==="want"&&!recSet.has(t.name)).length+")";
+  document.getElementById("secDone").textContent="✅ أنهيتها ("+done+")";
+}
+function refreshInPlace(){
+  const y=window.scrollY;
+  Object.keys(wraps).concat("recent").forEach(k=>dirtySecs.add(k));
+  [...builtSecs].forEach(k=>buildSection(k));
+  updateStats();
+  window.scrollTo(0,y);
+}
 const chips=document.getElementById("chips");
 [["all","الكل"],...Object.entries(TYPES)].forEach(([k,v])=>{
   const n=k==="all"?TITLES.length:TITLES.filter(t=>t.type===k).length;
@@ -128,27 +151,41 @@ function card(t,top){
     (t.sources&&t.sources[0]?"<a class='src' target='_blank' rel='noopener' href='"+t.sources[0]+"'>المنشور ↗</a>":"")+"</div><div class='row'><button class='cont'></button><button class='plus'>+1 فصل</button><button class='edit'>✏️ الفصل</button></div>";
   const cb=d.querySelector(".cont");
   const paint=()=>{cb.textContent=links[t.name]?"▶ متابعة القراءة":"＋ رابط المتابعة"};paint();
-  cb.onclick=()=>{if(links[t.name]){touchRecent(t.name);let u=links[t.name];if(localStorage.getItem("lib-adshield")!=="0"&&window.navigator.standalone){u=u.replace(/^https:\/\//,"x-safari-https://").replace(/^http:\/\//,"x-safari-http://")}window.location.href=u}else{const u=prompt("الصق رابط الفصل الذي توقفت عنده:");if(u){links[t.name]=u;localStorage.setItem("lib-links",JSON.stringify(links));touchRecent(t.name);paint();location.reload()}}};
+  cb.onclick=()=>{if(links[t.name]){touchRecent(t.name);refreshInPlace();let u=links[t.name];if(localStorage.getItem("lib-adshield")!=="0"&&window.navigator.standalone){u=u.replace(/^https:\/\//,"x-safari-https://").replace(/^http:\/\//,"x-safari-http://")}window.location.href=u}else{const u=prompt("الصق رابط الفصل الذي توقفت عنده:");if(u){links[t.name]=u;localStorage.setItem("lib-links",JSON.stringify(links));touchRecent(t.name);paint();refreshInPlace()}}};
   cb.oncontextmenu=e=>{e.preventDefault();const u=prompt("رابط المتابعة (اتركه فارغاً للحذف):",links[t.name]||"");if(u!==null){if(u)links[t.name]=u;else delete links[t.name];localStorage.setItem("lib-links",JSON.stringify(links));paint()}};
-  d.querySelector(".plus").onclick=()=>{touchRecent(t.name);const cur=parseFloat(chapters[t.name]||t.chapter||0);chapters[t.name]=String(cur+1);localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()};
-  d.querySelector(".edit").onclick=()=>{const v=prompt("آخر فصل قرأته:",ch||"");if(v!==null&&v!==""){touchRecent(t.name);chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));location.reload()}};
+  d.querySelector(".plus").onclick=()=>{touchRecent(t.name);const cur=parseFloat(chapters[t.name]||t.chapter||0);chapters[t.name]=String(cur+1);localStorage.setItem("lib-chapters",JSON.stringify(chapters));refreshInPlace()};
+  d.querySelector(".edit").onclick=()=>{const v=prompt("آخر فصل قرأته:",chapters[t.name]||t.chapter||"");if(v!==null&&v!==""){touchRecent(t.name);chapters[t.name]=v;localStorage.setItem("lib-chapters",JSON.stringify(chapters));refreshInPlace()}};
   d.querySelector(".name").textContent=t.name;
-  d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store));if(e.target.value==="done"){let r=JSON.parse(localStorage.getItem("lib-recent")||"[]");localStorage.setItem("lib-recent",JSON.stringify(r.filter(x=>x!==t.name)))}location.reload()};
+  d.querySelector("select").onchange=e=>{store[t.name]=e.target.value;localStorage.setItem("lib-status",JSON.stringify(store));if(e.target.value==="done"||e.target.value==="want"){localStorage.setItem("lib-recent",JSON.stringify(recentList().filter(x=>x!==t.name)))}refreshInPlace()};
   return d;
 }
-TITLES.filter(t=>effSt(t)==="reading"&&!JSON.parse(localStorage.getItem("lib-recent")||"[]").includes(t.name)).sort((a,b)=>a.name.localeCompare(b.name)).forEach(t=>document.getElementById(t.lang==="en"?"readingEn":"readingAr").appendChild(card(t,false)));
-
-TITLES.filter(t=>effSt(t)==="reading"&&t.latest&&effCh(t)&&t.latest>effCh(t))
-  .sort((a,b)=>(a.latest-effCh(a))-(b.latest-effCh(b)))
-  .forEach(t=>document.getElementById("catchGrid").appendChild(card(t,true)));
-
-[["anime","animeGrid"],["novel","novelGrid"],["webtoon","webtoonGrid"],["manga","mangaGrid"]].forEach(([type,gid])=>{
-  TITLES.filter(t=>t.type===type).sort((a,b)=>a.name.localeCompare(b.name))
-    .forEach(t=>document.getElementById(gid).appendChild(card(t,true)));
-});
-const top20=TITLES.filter(t=>t.count>=5).slice(0,20);
-const topEl=document.getElementById("top");top20.forEach(t=>topEl.appendChild(card(t,true)));
-function render(){
+function buildSection(k){
+  const fill=(id,list,top)=>{const g=document.getElementById(id);g.innerHTML="";list.forEach(t=>g.appendChild(card(t,top)))};
+  const byName=(a,b)=>a.name.localeCompare(b.name);
+  const recSet=new Set(recentList());
+  if(k==="recent"){
+    const titles=recentList().map(n=>TITLES.find(t=>t.name===n)).filter(t=>t&&effSt(t)==="reading");
+    const rw=document.getElementById("recentWrap");rw.dataset.has=titles.length?"1":"";
+    rw.style.display=(titles.length&&(currentTab==="all"||currentTab==="reading")&&!document.getElementById("q").value.trim())?"block":"none";
+    fill("recentGrid",titles,false);
+  }
+  else if(k==="reading")fill("readingAll",TITLES.filter(t=>effSt(t)==="reading"&&!recSet.has(t.name)).sort(byName),false);
+  else if(k==="want")fill("wantGrid",TITLES.filter(t=>effSt(t)==="want"&&!recSet.has(t.name)).sort(byName),false);
+  else if(k==="done")fill("doneGrid",TITLES.filter(t=>effSt(t)==="done").sort(byName),false);
+  else if(k==="ar")fill("readingAr",TITLES.filter(t=>effSt(t)==="reading"&&!recSet.has(t.name)&&t.lang!=="en").sort(byName),false);
+  else if(k==="en")fill("readingEn",TITLES.filter(t=>effSt(t)==="reading"&&!recSet.has(t.name)&&t.lang==="en").sort(byName),false);
+  else if(k==="catch")fill("catchGrid",TITLES.filter(t=>effSt(t)==="reading"&&t.latest&&effCh(t)&&t.latest>effCh(t)).sort((a,b)=>(a.latest-effCh(a))-(b.latest-effCh(b))),true);
+  else if(k==="anime"||k==="novel"||k==="webtoon"||k==="manga")fill(k+"Grid",TITLES.filter(t=>t.type===k).sort(byName),true);
+  else if(k==="top")fill("top",TITLES.filter(t=>t.count>=5).slice(0,20),true);
+  else if(k==="all")renderGrid();
+  dirtySecs.delete(k);builtSecs.add(k);
+}
+const secObserver=("IntersectionObserver" in window)?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.target.dataset.sec&&dirtySecs.has(e.target.dataset.sec))buildSection(e.target.dataset.sec)})},{rootMargin:"900px 0px"}):null;
+function observeSections(){
+  Object.entries(wraps).forEach(([k,id])=>{const el=document.getElementById(id);el.dataset.sec=k;if(secObserver)secObserver.observe(el);else buildSection(k)});
+  const rw=document.getElementById("recentWrap");rw.dataset.sec="recent";if(secObserver)secObserver.observe(rw);
+}
+function renderGrid(){
   const q=document.getElementById("q").value.trim().toLowerCase();
   const sortMode=document.getElementById("sortSel")?document.getElementById("sortSel").value:"az";
   const list=TITLES.filter(t=>(filter==="all"||t.type===filter)&&(genre==="all"||(t.genres||[]).includes(genre))&&(statusF==="all"||(store[t.name]||t.status||"want")===statusF)&&(!q||t.name.toLowerCase().includes(q)||(t.aliases||[]).some(a=>a.toLowerCase().includes(q))));
@@ -160,7 +197,12 @@ function render(){
   list.forEach(t=>g.appendChild(card(t,false)));
   document.getElementById("empty").hidden=list.length>0;
   document.getElementById("allTitle").textContent="كل العناوين ("+list.length+")";
-  if(q){const rw=document.getElementById("recentWrap");if(rw)rw.style.display="none";document.querySelectorAll("section[id^=wrap]").forEach(s=>{if(s.id!=="wrapAll")s.style.display="none"});document.getElementById("wrapAll").style.display=""}
+}
+function render(){
+  const q=document.getElementById("q").value.trim();
+  if(q){const rw=document.getElementById("recentWrap");if(rw)rw.style.display="none";document.querySelectorAll("section[id^=wrap]").forEach(s=>{if(s.id!=="wrapAll")s.style.display="none"});document.getElementById("wrapAll").style.display="";buildSection("all")}
+  else if(filter!=="all"||genre!=="all"||statusF!=="all"||builtSecs.has("all"))buildSection("all");
+  else dirtySecs.add("all");
 }
 
 let genre="all";
@@ -180,17 +222,12 @@ document.getElementById("randomBtn").onclick=()=>{
   showTab("all");document.getElementById("q").value=pick.name;render();
   window.scrollTo({top:document.getElementById("wrapAll").offsetTop-80,behavior:"smooth"});
 };
-const BUILD="1798352404";
+const BUILD="1798364434";
 fetch("version.json?ts="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
   if(v.build&&v.build!==BUILD)document.getElementById("updateBanner").hidden=false;
 }).catch(()=>{});
 document.getElementById("updateBanner").onclick=()=>{location.href=location.pathname+"?v="+Date.now()};
-(function(){
-  const reading=TITLES.filter(t=>effSt(t)==="reading");
-  const done=TITLES.filter(t=>(store[t.name]||t.status)==="done").length;
-  const behind=reading.reduce((s,t)=>s+((t.latest&&effCh(t)&&t.latest>effCh(t))?t.latest-effCh(t):0),0);
-  document.getElementById("mystats").textContent="📖 أتابع "+reading.length+" · ✅ أنهيت "+done+" · 🔔 فصول متأخرة: "+behind;
-})();
+updateStats();
 
 const typeSel=document.getElementById("typeSel");
 [["all","الكل ("+TITLES.length+")"],...Object.keys(TYPES).map(k=>[k,TYPES[k]+" ("+TITLES.filter(t=>t.type===k).length+")"])].forEach(([k,label])=>{
@@ -202,7 +239,7 @@ const genreSel=document.getElementById("genreSel");
   const o=document.createElement("option");o.value=k;o.textContent=label;genreSel.appendChild(o);});})();
 genreSel.onchange=()=>{genre=genreSel.value;render();
   if(genre==="all"&&filter==="all"&&statusF==="all"){showTab("all")}
-  else{Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
+  else{document.getElementById("recentWrap").style.display="none";Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
     document.querySelectorAll(".tabbtn").forEach(b=>b.classList.remove("on"));
     document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
 const statusSel=document.getElementById("statusSel");
@@ -210,31 +247,20 @@ const statusSel=document.getElementById("statusSel");
   const o=document.createElement("option");o.value=k;o.textContent=label;statusSel.appendChild(o);});
 statusSel.onchange=()=>{statusF=statusSel.value;render();
   if(statusF==="all"&&genre==="all"&&filter==="all"){showTab("all")}
-  else{Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
+  else{document.getElementById("recentWrap").style.display="none";Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
     document.querySelectorAll(".tabbtn").forEach(b=>b.classList.remove("on"));
     document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
 typeSel.onchange=()=>{filter=typeSel.value;render();
   if(filter==="all"&&genre==="all"&&statusF==="all"){showTab("all")}
-  else{Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
+  else{document.getElementById("recentWrap").style.display="none";Object.values(wraps).forEach(id=>document.getElementById(id).style.display=(id==="wrapAll")?"":"none");
     document.querySelectorAll(".tabbtn").forEach(b=>b.classList.remove("on"));
     document.getElementById("wrapAll").scrollIntoView({behavior:"smooth"})}};
 document.getElementById("q").addEventListener("input",()=>{render();if(!document.getElementById("q").value.trim())showTab("all")});
 render();
-const wraps={reading:"wrapReading",want:"wrapWant",done:"wrapDone",ar:"wrapAr",en:"wrapEn",top:"wrapTop",all:"wrapAll",catch:"wrapCatch",anime:"wrapAnime",novel:"wrapNovel",webtoon:"wrapWebtoon",manga:"wrapManga"};
-function showTab(k){const rw=document.getElementById("recentWrap");if(rw&&rw.dataset.has)rw.style.display=(k==="all"||k==="reading")?"block":"none";Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));window.scrollTo({top:0,behavior:"smooth"})}
+function showTab(k){currentTab=k;Object.entries(wraps).forEach(([key,id])=>{document.getElementById(id).style.display=(k==="all"||k===key)?"":"none"});document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));if(k!=="all"&&dirtySecs.has(k))buildSection(k);buildSection("recent");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="all"){statusF="all";genre="all";filter="all";document.getElementById("statusSel").selectedIndex=0;document.getElementById("genreSel").selectedIndex=0;document.getElementById("typeSel").selectedIndex=0;document.getElementById("q").value="";render()}showTab(b.dataset.tab)});
-(function(){
-  const recentSet=new Set(JSON.parse(localStorage.getItem("lib-recent")||"[]"));const rd=TITLES.filter(t=>(store[t.name]||t.status||"want")==="reading"&&!recentSet.has(t.name)).sort((a,b)=>a.name.localeCompare(b.name));
-  const wn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="want"&&!recentSet.has(t.name)).sort((a,b)=>a.name.localeCompare(b.name));
-  rd.forEach(t=>document.getElementById("readingAll").appendChild(card(t,false)));
-  wn.forEach(t=>document.getElementById("wantGrid").appendChild(card(t,false)));
-  document.getElementById("secReading").textContent="📖 أتابعها الآن ("+rd.length+")";
-  const dn=TITLES.filter(t=>(store[t.name]||t.status||"want")==="done").sort((a,b)=>a.name.localeCompare(b.name));
-  dn.forEach(t=>document.getElementById("doneGrid").appendChild(card(t,false)));
-  document.getElementById("secDone").textContent="✅ أنهيتها ("+dn.length+")";
-  document.getElementById("secWant").textContent="🔖 لم أقرأها بعد ("+wn.length+")";
-})();
 showTab("all");
+observeSections();
 
 document.getElementById("exportBtn").onclick=()=>{
   const data={status:store,links:links,chapters:chapters,recent:JSON.parse(localStorage.getItem("lib-recent")||"[]"),exported:new Date().toISOString()};
@@ -256,32 +282,29 @@ document.getElementById("refresh").onclick=()=>{location.href=location.pathname+
 const asb=document.getElementById("adshield");const paintAS=()=>{asb.textContent=localStorage.getItem("lib-adshield")==="0"?"🛡️ حجب الإعلانات: متوقف":"🛡️ حجب الإعلانات: مفعّل"};paintAS();asb.onclick=()=>{localStorage.setItem("lib-adshield",localStorage.getItem("lib-adshield")==="0"?"1":"0");paintAS();if(localStorage.getItem("lib-adshield")!=="0")alert("مفعّل: روابط متابعة القراءة ستفتح في Safari حيث يعمل AdGuard وحجب الإعلانات. تأكد أن AdGuard مفعّل في إعدادات Safari ← الإضافات.")};
 // Auto-update progress from Safari bookmarklet: ?from=<chapter-url>
 (()=>{const from=new URLSearchParams(location.search).get("from");if(!from)return;
-const links=JSON.parse(localStorage.getItem("lib-links")||"{}");
-const chapters=JSON.parse(localStorage.getItem("lib-chapters")||"{}");
+const L=JSON.parse(localStorage.getItem("lib-links")||"{}");
 const slug=s=>{try{return new URL(s).pathname.toLowerCase().replace(/chapter[-_]?\d+.*$/,"").replace(/\d+\/?$/,"")}catch(e){return ""}};
-const fs=slug(from);let title=Object.keys(links).find(t=>slug(links[t])===fs&&fs.length>3);
+const fs=slug(from);let title=Object.keys(L).find(t=>slug(L[t])===fs&&fs.length>3);
 if(!title){const seg=fs.split("/").filter(Boolean).pop()||"";title=TITLES.map(t=>t.name).find(n=>seg&&n.toLowerCase().replace(/[^a-z0-9]+/g,"-").includes(seg.replace(/^-+|-+$/g,"")))}
 const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)\/?(?:\?.*)?$/);
 if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
 history.replaceState(null,"",location.pathname);
-touchRecent(title);setTimeout(()=>alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]),300)}
+touchRecent(title);refreshInPlace();setTimeout(()=>alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]),300)}
 else setTimeout(()=>alert("لم أتعرف على هذا الرابط. افتح مكتبتي وحدّث الفصل يدوياً."),300);
 })();
 document.getElementById("pasteprog").onclick=async()=>{let from="";try{from=await navigator.clipboard.readText()}catch(e){}
 if(!from||!/^https?:\/\//.test(from.trim())){from=prompt("الصق رابط الفصل:")||""}
 from=from.trim();if(!from)return;
-const links=JSON.parse(localStorage.getItem("lib-links")||"{}");
-const chapters=JSON.parse(localStorage.getItem("lib-chapters")||"{}");
+const L=JSON.parse(localStorage.getItem("lib-links")||"{}");
 const slug=s=>{try{return new URL(s).pathname.toLowerCase().replace(/chapter[-_]?\d+.*$/,"").replace(/\d+\/?$/,"")}catch(e){return ""}};
-const fs=slug(from);let title=Object.keys(links).find(t=>slug(links[t])===fs&&fs.length>3);
+const fs=slug(from);let title=Object.keys(L).find(t=>slug(L[t])===fs&&fs.length>3);
 if(!title){const seg=fs.split("/").filter(Boolean).pop()||"";title=TITLES.map(t=>t.name).find(n=>seg&&n.toLowerCase().replace(/[^a-z0-9]+/g,"-").includes(seg.replace(/^-+|-+$/g,"")))}
 const m=from.match(/chapter[-_/]?(\d+(?:\.\d+)?)/i)||from.match(/(\d+(?:\.\d+)?)\/?(?:\?.*)?$/);
 if(title&&m){chapters[title]=m[1];links[title]=from;localStorage.setItem("lib-chapters",JSON.stringify(chapters));localStorage.setItem("lib-links",JSON.stringify(links));
-touchRecent(title);alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]);location.reload()}
+touchRecent(title);alert("✅ تم تحديث تقدمك: "+title+" — الفصل "+m[1]);refreshInPlace()}
 else alert("لم أتعرف على هذا الرابط. حدّث الفصل يدوياً بزر ✏️.")};
-window.touchRecent=n=>{const st=JSON.parse(localStorage.getItem("lib-status")||"{}");if(st[n]!=="done"){st[n]="reading";localStorage.setItem("lib-status",JSON.stringify(st))}let r=JSON.parse(localStorage.getItem("lib-recent")||"[]");r=[n,...r.filter(x=>x!==n)].slice(0,10);localStorage.setItem("lib-recent",JSON.stringify(r));localStorage.setItem("lib-progress-changed",Date.now())};
-(()=>{const r=JSON.parse(localStorage.getItem("lib-recent")||"[]");const titles=r.map(n=>TITLES.find(t=>t.name===n)).filter(t=>t&&(store[t.name]||t.status||"want")!=="done");
-if(titles.length){const rw=document.getElementById("recentWrap");rw.dataset.has="1";rw.style.display="block";titles.forEach(t=>document.getElementById("recentGrid").appendChild(card(t,false)))}
+window.addEventListener("pageshow",e=>{if(e.persisted)refreshInPlace()});
+(()=>{
 const changed=+localStorage.getItem("lib-progress-changed")||0,last=+localStorage.getItem("lib-last-backup")||0,dismissed=+localStorage.getItem("lib-backup-dismissed")||0;
 if(changed>last&&(last?Date.now()-last>7*864e5:Date.now()-changed>7*864e5)&&Date.now()-dismissed>864e5){const b=document.createElement("div");
 b.style.cssText="background:#92400e;color:#fff;text-align:center;padding:12px;cursor:pointer;font-weight:700";
